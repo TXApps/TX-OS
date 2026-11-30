@@ -1,3 +1,0 @@
-deb @MIRROR@ @SUITE@ main
-deb @MIRROR@ @SUITE@-updates main
-deb @MIRROR@ @SUITE@-security main
