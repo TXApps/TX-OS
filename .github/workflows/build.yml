@@ -20,7 +20,7 @@ jobs:
 
       - name: ISO dosyasını oluştur
         run: |
-          xorriso -as mkisofs -o cikti.iso -V "OZEL_ISO" ./iso_kaynak_klasoru
+          xorriso -as mkisofs -o cikti.iso -V "TX_OS" -m ".git" -m ".github" .
 
       - name: ISO dosyasını çıktı (Artifact) olarak yükle
         uses: actions/upload-artifact@v4
