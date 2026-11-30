@@ -19,6 +19,8 @@ apt-get autoremove -y --purge
 
 # Bluetooth servisi: txos.bluetooth.service (stok bluez servisi yerine)
 chmod +x /etc/init.d/txos.bluetooth.service
+chown -R root:root /etc/sudoers.d /etc/init.d /usr/share/tx-os
+chmod 0440 /etc/sudoers.d/*
 update-rc.d -f bluetooth remove >/dev/null 2>&1 || true
 update-rc.d txos.bluetooth.service defaults
 
