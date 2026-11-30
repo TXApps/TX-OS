@@ -1,7 +1,7 @@
-name: TX-OS Devuan ISO Derleyici
+name: TX-OS ISO Derleyici
 
 on:
-  workflow_dispatch: # Actions sekmesinden manuel tetiklemek için
+  workflow_dispatch:
   push:
     branches: [ "main" ]
 
@@ -13,56 +13,19 @@ jobs:
       - name: Depo dosyalarını çek
         uses: actions/checkout@v4
 
-      - name: Disk alanı aç (Gereksiz araçları temizle)
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
-          df -h
-
-      - name: Gerekli derleme paketlerini kur
+      - name: Gerekli paketleri kur
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debootstrap xorriso squashfs-tools wget gnupg
+          sudo apt-get install -y debootstrap squashfs-tools grub-pc-bin grub-efi-amd64-bin xorriso mtools
 
-      - name: Devuan debootstrap betiklerini ve anahtarlarını ekle
+      - name: TX-OS ISO dosyasını derle
         run: |
-          # Ubuntu'nun Devuan (daedalus) sürümünü tanıması için gerekli betik
-          sudo ln -sf /usr/share/debootstrap/scripts/sid /usr/share/debootstrap/scripts/daedalus
-          # Devuan arşiv anahtarını indir ve kur
-          wget -q http://devuan.org
-          sudo dpkg -i devuan-keyring_2023.10.07_all.deb
-          rm devuan-keyring_2023.10.07_all.deb
+          cd tx-os
+          chmod +x build.sh chroot-setup.sh
+          sudo ./build.sh
 
-      - name: Live-Build ortamını yapılandır
-        run: |
-          mkdir -p build_work
-          cd build_work
-          # Eğer deponuzda kendi config/ veya auto/ klasörünüz varsa buraya kopyalar:
-          if [ -d "../config" ]; then cp -r ../config .; fi
-          if [ -d "../auto" ]; then cp -r ../auto .; fi
-
-          # Deponuzda hazır auto/config yoksa temel Devuan yapılandırmasını oluşturur:
-          if [ ! -f "auto/config" ]; then
-            lb config \
-              --mode debian \
-              --distribution daedalus \
-              --archive-areas "main contrib non-free non-free-firmware" \
-              --mirror-bootstrap "http://devuan.org" \
-              --mirror-chroot "http://devuan.org" \
-              --mirror-binary "http://devuan.org" \
-              --keyring-packages devuan-keyring \
-              --debian-installer false \
-              --iso-application "TX-OS" \
-              --iso-volume "TX-OS"
-          fi
-
-      - name: ISO imajını derle
-        run: |
-          cd build_work
-          sudo lb build
-
-      - name: Derlenen ISO dosyasını yükle
+      - name: Oluşan ISO dosyasını yükle
         uses: actions/upload-artifact@v4
         with:
-          name: TX-OS-Devuan-ISO
-          path: build_work/*.iso
-
+          name: TX-OS-ISO
+          path: tx-os/out/TX-OS.iso
