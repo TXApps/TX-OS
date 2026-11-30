@@ -1,0 +1,72 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          txos.bluetooth.service
+# Required-Start:    $remote_fs $syslog dbus
+# Required-Stop:     $remote_fs $syslog dbus
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: TX OS Bluetooth service
+# Description:       Starts bluetoothd, unblocks the radio and powers the
+#                    adapter on. Writes on/off state to /run/txos-bluetooth.state
+#                    which the txdesk panel icon reads.
+### END INIT INFO
+
+NAME=txos.bluetooth.service
+STATE=/run/txos-bluetooth.state
+PIDFILE=/run/txos-bluetooth.pid
+DAEMON=
+for d in /usr/libexec/bluetooth /usr/lib/bluetooth; do
+    [ -x "$d/bluetoothd" ] && DAEMON="$d/bluetoothd"
+done
+[ -n "$DAEMON" ] || { echo "$NAME: bluetoothd not found (install bluez)"; exit 5; }
+
+wait_adapter() {
+    i=0
+    while [ $i -lt 10 ]; do
+        ls /sys/class/bluetooth/hci* >/dev/null 2>&1 && return 0
+        sleep 1; i=$((i + 1))
+    done
+    return 1
+}
+
+is_running() { start-stop-daemon --status --pidfile "$PIDFILE" >/dev/null 2>&1; }
+
+do_start() {
+    echo "Starting $NAME"
+    modprobe bluetooth 2>/dev/null
+    modprobe btusb 2>/dev/null
+    rfkill unblock bluetooth 2>/dev/null
+    if ! is_running; then
+        start-stop-daemon --start --quiet --background --make-pidfile \
+            --pidfile "$PIDFILE" --exec "$DAEMON" -- -n
+    fi
+    if wait_adapter; then
+        sleep 1
+        bluetoothctl power on >/dev/null 2>&1
+        echo on > "$STATE"
+    else
+        echo "$NAME: no Bluetooth adapter found"
+        echo off > "$STATE"
+    fi
+}
+
+do_stop() {
+    echo "Stopping $NAME"
+    bluetoothctl power off >/dev/null 2>&1
+    start-stop-daemon --stop --quiet --retry=TERM/5/KILL/2 --pidfile "$PIDFILE" 2>/dev/null
+    rm -f "$PIDFILE"
+    echo off > "$STATE"
+}
+
+case "$1" in
+    start)   do_start ;;
+    stop)    do_stop ;;
+    restart|force-reload) do_stop; do_start ;;
+    toggle)
+        if [ "$(cat "$STATE" 2>/dev/null)" = "on" ]; then do_stop; else do_start; fi ;;
+    status)
+        if is_running; then echo "$NAME: running ($(cat "$STATE" 2>/dev/null))"; exit 0
+        else echo "$NAME: stopped"; exit 3; fi ;;
+    *) echo "Usage: service $NAME {start|stop|restart|toggle|status}"; exit 2 ;;
+esac
+exit 0
