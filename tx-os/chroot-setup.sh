@@ -6,8 +6,8 @@ apt-get install -y --no-install-recommends \
   linux-image-amd64 live-boot live-config live-config-sysvinit sysvinit-core \
   udev util-linux sudo bash kmod procps iproute2 \
   xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-fbdev xserver-xorg-video-vesa \
-  xinit x11-xserver-utils xcursorgen libx11-6 libcairo2 libxcursor1 \
-  lxterminal geany network-manager bluez rfkill dbus fonts-oswald fonts-dejavu-core zram-tools $(cat /tmp/extra)
+  xinit x11-xserver-utils x11-apps libx11-6 libcairo2 libxcursor1 \
+  lxterminal geany network-manager bluez rfkill dbus fonts-roboto fonts-dejavu-core zram-tools $(cat /tmp/extra)
 
 # --- txdesk (TX masaustu) derle, sonra derleme araclarini sil ---
 apt-get install -y --no-install-recommends build-essential pkg-config libx11-dev libcairo2-dev libxcursor-dev
