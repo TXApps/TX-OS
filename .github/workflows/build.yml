@@ -9,23 +9,40 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Depoyu Kopyala (Checkout)
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Gerekli Paketleri Kur
         run: |
           sudo apt-get update
-          sudo apt-get install -y xorriso squashfs-tools grub-pc-bin grub-common mtools genisoimage
+          sudo apt-get install -y \
+            debootstrap \
+            squashfs-tools \
+            xorriso \<code>
+            grub-pc-bin \
+            grub-common \
+            mtools \
+            genisoimage \
+            dosfstools \
+            syslinux \
+            isolinux \
+            coreutils
 
-      - name: Run build script
+      - name: Betiklere Çalıştırma Yetkisi Ver
         run: |
           chmod +x build.sh
+          if [ -f "chroot-setup.sh" ]; then
+            chmod +x chroot-setup.sh
+          fi
+
+      - name: TX-OS Derleme Betiğini Çalıştır
+        run: |
           sudo ./build.sh
 
-      - name: Upload ISO Artifact
+      - name: Oluşan ISO Dosyasını Yükle (Artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: tx-os-iso
+          name: tx-os-devuan-iso
           path: |
             *.iso
             **/*.iso
