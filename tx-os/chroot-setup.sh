@@ -35,7 +35,7 @@ printf '[Icon Theme]\nInherits=TX\n' > /usr/share/icons/default/index.theme
 sed -i 's#^1:2345:respawn.*#1:2345:respawn:/sbin/agetty --autologin tx --noclear tty1 38400 linux#' /etc/inittab
 echo "root:toor" | chpasswd
 mkdir -p /etc/skel/.local/share/Trash/files
-chmod +x /etc/skel/Desktop/*.desktop
+chmod +x /etc/skel/Desktop/*.desktop 2>/dev/null || true
 
 # Zram (düşük RAM için)
 echo -e "ALGO=zstd\nPERCENT=50" > /etc/default/zramswap 2>/dev/null || true
