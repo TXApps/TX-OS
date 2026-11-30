@@ -1,48 +1,29 @@
-name: Build TX-OS ISO
+name: TX OS ISO
 
 on:
   push:
-    branches: [ "main", "master" ]
-  workflow_dispatch:
+    branches: [ "main" ]
+  workflow_dispatch: # Manuel tetikleme imkanı sağlar
 
 jobs:
-  build:
+  build-iso:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Depoyu Kopyala (Checkout)
+      - name: Depo dosyalarını çek
         uses: actions/checkout@v4
 
-      - name: Gerekli Paketleri Kur
+      - name: Gerekli araçları kur
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            debootstrap \
-            squashfs-tools \
-            xorriso \<code>
-            grub-pc-bin \
-            grub-common \
-            mtools \
-            genisoimage \
-            dosfstools \
-            syslinux \
-            isolinux \
-            coreutils
+          sudo apt-get install -y xorriso
 
-      - name: Betiklere Çalıştırma Yetkisi Ver
+      - name: ISO dosyasını oluştur
         run: |
-          chmod +x build.sh
-          if [ -f "chroot-setup.sh" ]; then
-            chmod +x chroot-setup.sh
-          fi
+          xorriso -as mkisofs -o cikti.iso -V "OZEL_ISO" ./iso_kaynak_klasoru
 
-      - name: TX-OS Derleme Betiğini Çalıştır
-        run: |
-          sudo ./build.sh
-
-      - name: Oluşan ISO Dosyasını Yükle (Artifact)
+      - name: ISO dosyasını çıktı (Artifact) olarak yükle
         uses: actions/upload-artifact@v4
         with:
-          name: tx-os-devuan-iso
-          path: |
-            *.iso
-            **/*.iso
+          name: derlenen-iso
+          path: tx-os.iso
