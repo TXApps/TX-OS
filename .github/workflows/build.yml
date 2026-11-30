@@ -1,0 +1,31 @@
+name: Build TX-OS ISO
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xorriso squashfs-tools grub-pc-bin grub-common mtools genisoimage
+
+      - name: Run build script
+        run: |
+          chmod +x build.sh
+          sudo ./build.sh
+
+      - name: Upload ISO Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tx-os-iso
+          path: |
+            *.iso
+            **/*.iso
