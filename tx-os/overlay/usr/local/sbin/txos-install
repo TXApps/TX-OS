@@ -1,0 +1,97 @@
+#!/bin/bash
+# txos-install - install the running TX OS live system onto a hard disk.
+# Usage: txos-install /dev/sdX [LAYOUT [VARIANT|- [TIMEZONE]]]     (ERASES the whole disk)
+# Prints "STEP <text>" and "PROGRESS <0-100>" lines for the txsetup GUI.
+set -euo pipefail
+
+DISK="${1:-}"
+KB_LAYOUT="${2:-us}"; KB_VARIANT="${3:--}"; TZNAME="${4:-UTC}"
+MNT=/mnt/txos-target
+say()  { echo "STEP $*"; }
+prog() { echo "PROGRESS $1"; }
+die()  { echo "ERROR: $*" >&2; exit 1; }
+
+[ "$(id -u)" = 0 ] || die "must run as root"
+[[ "$DISK" =~ ^/dev/[a-zA-Z0-9]+$ ]] || die "bad device name: $DISK"
+[ -b "$DISK" ] || die "not a block device: $DISK"
+[ "$(lsblk -dno TYPE "$DISK")" = disk ] || die "$DISK is not a whole disk"
+
+SRC=$(ls -d /run/live/rootfs/*.squashfs 2>/dev/null | head -1 || true)
+[ -n "$SRC" ] && [ -d "$SRC" ] || die "live system not found (run from the live session)"
+KDIR=/run/live/medium/live
+[ -f "$KDIR/vmlinuz" ] && [ -f "$KDIR/initrd.img" ] || die "kernel files not found in $KDIR"
+
+MEDIUM_SRC=$(findmnt -no SOURCE /run/live/medium 2>/dev/null || true)
+if [ -n "$MEDIUM_SRC" ]; then
+    MPK=$(lsblk -no PKNAME "$MEDIUM_SRC" 2>/dev/null | head -1 || true)
+    [ -n "$MPK" ] && [ "/dev/$MPK" = "$DISK" ] && die "$DISK is the installation medium"
+fi
+[ "$(blockdev --getsize64 "$DISK")" -ge 4294967296 ] || die "disk is too small (4 GB needed)"
+
+part() { case "$DISK" in *[0-9]) echo "${DISK}p$1" ;; *) echo "${DISK}$1" ;; esac; }
+UEFI=0; [ -d /sys/firmware/efi ] && UEFI=1
+trap 'umount -R "$MNT" 2>/dev/null || true' EXIT
+
+say "Partitioning $DISK"; prog 2
+umount -R "$MNT" 2>/dev/null || true
+for p in $(lsblk -lnpo NAME "$DISK" | tail -n +2); do umount "$p" 2>/dev/null || true; done
+wipefs -a "$DISK" >/dev/null
+if [ $UEFI = 1 ]; then
+    parted -s "$DISK" mklabel gpt mkpart ESP fat32 1MiB 513MiB set 1 esp on mkpart root ext4 513MiB 100%
+    ESP=$(part 1); ROOT=$(part 2)
+else
+    parted -s "$DISK" mklabel msdos mkpart primary ext4 1MiB 100% set 1 boot on
+    ROOT=$(part 1); ESP=""
+fi
+partprobe "$DISK" 2>/dev/null || true
+udevadm settle 2>/dev/null || true
+for i in 1 2 3 4 5 6 7 8 9 10; do [ -b "$ROOT" ] && break; sleep 1; done
+[ -b "$ROOT" ] || die "partition $ROOT did not appear"
+
+say "Formatting"; prog 4
+mkfs.ext4 -F -q -L txos "$ROOT"
+[ -n "$ESP" ] && mkfs.vfat -F 32 -n TXEFI "$ESP" >/dev/null
+mkdir -p "$MNT"; mount "$ROOT" "$MNT"
+
+say "Copying system files"; prog 5
+rsync -aH --numeric-ids --info=progress2 --no-inc-recursive "$SRC"/ "$MNT"/ 2>&1 \
+  | stdbuf -oL tr '\r' '\n' \
+  | awk '$2 ~ /%$/ { p=$2; sub("%","",p); if (p != last) { print "PROGRESS " int(5 + p*0.85); fflush(); last=p } }'
+
+say "Installing kernel"; prog 92
+mkdir -p "$MNT/boot" "$MNT/boot/grub"
+cp "$KDIR/vmlinuz" "$MNT/boot/vmlinuz"
+cp "$KDIR/initrd.img" "$MNT/boot/initrd.img"
+ROOT_UUID=$(blkid -s UUID -o value "$ROOT")
+{
+    echo "UUID=$ROOT_UUID / ext4 defaults,noatime 0 1"
+    [ -n "$ESP" ] && echo "UUID=$(blkid -s UUID -o value "$ESP") /boot/efi vfat umask=0077 0 2"
+    echo "tmpfs /tmp tmpfs defaults,nosuid 0 0"
+} > "$MNT/etc/fstab"
+
+say "Applying keyboard and time zone"
+/usr/local/sbin/txos-region --root "$MNT" "$KB_LAYOUT" "$KB_VARIANT" "$TZNAME"
+
+say "Installing bootloader"; prog 94
+if [ $UEFI = 1 ]; then
+    mkdir -p "$MNT/boot/efi"; mount "$ESP" "$MNT/boot/efi"
+    grub-install --target=x86_64-efi --efi-directory="$MNT/boot/efi" --boot-directory="$MNT/boot" --removable --no-nvram --recheck
+else
+    grub-install --target=i386-pc --boot-directory="$MNT/boot" --recheck "$DISK"
+fi
+cat > "$MNT/boot/grub/grub.cfg" <<EOF
+set default=0
+set timeout=3
+menuentry "TX OS" {
+  search --no-floppy --fs-uuid --set=root $ROOT_UUID
+  linux /boot/vmlinuz root=UUID=$ROOT_UUID rw quiet
+  initrd /boot/initrd.img
+}
+EOF
+
+say "Finishing"; prog 98
+sync
+umount -R "$MNT"
+trap - EXIT
+prog 100
+say "Done"
