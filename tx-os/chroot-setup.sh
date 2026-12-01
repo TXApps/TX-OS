@@ -2,6 +2,11 @@
 set -e
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C
 apt-get update
+
+# Low-RAM initramfs optimization (reduces boot RAM usage for 256MB systems)
+mkdir -p /etc/initramfs-tools/conf.d
+printf 'BUSYBOX=y\nCOMPRESS=xz\n' > /etc/initramfs-tools/conf.d/lowram.conf
+
 apt-get install -y --no-install-recommends \
   linux-image-amd64 live-boot live-config live-config-sysvinit sysvinit-core \
   udev util-linux sudo bash kmod procps iproute2 \
@@ -41,8 +46,10 @@ echo "root:toor" | chpasswd
 echo "127.0.1.1 TX" >> /etc/hosts
 mkdir -p /etc/skel/.local/share/Trash/files
 
-# zram (for low-RAM machines)
+# zram & swap tuning (for low-RAM machines)
 echo -e "ALGO=zstd\nPERCENT=50" > /etc/default/zramswap 2>/dev/null || true
+mkdir -p /etc/sysctl.d
+echo "vm.swappiness=80" > /etc/sysctl.d/99-txos-lowram.conf
 
 # User 'tx': created at build time, not by live-config (autologin needs it)
 useradd -m -k /etc/skel -s /bin/bash tx 2>/dev/null || true
@@ -62,6 +69,10 @@ printf 'LANG=en_US.UTF-8\nLANGUAGE=en_US:en\n' > /etc/default/locale
 printf 'XKBMODEL="pc105"\nXKBLAYOUT="us"\nXKBVARIANT=""\nXKBOPTIONS=""\n' > /etc/default/keyboard
 ln -sf /usr/share/zoneinfo/UTC /etc/localtime 2>/dev/null || true
 
+# Ensure no pending dpkg configurations
+dpkg --configure -a || true
+
 # Shrink the image
 apt-get clean; rm -rf /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/* /usr/share/info/*
 find /usr/share/locale -mindepth 1 -maxdepth 1 ! -name 'en*' -exec rm -rf {} +
+
