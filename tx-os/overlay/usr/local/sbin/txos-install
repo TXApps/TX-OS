@@ -56,9 +56,14 @@ mkdir -p "$MNT"; mount "$ROOT" "$MNT"
 say "Copying system files"; prog 5
 rsync -aH --numeric-ids --info=progress2 --no-inc-recursive "$SRC"/ "$MNT"/ 2>&1 \
   | stdbuf -oL tr '\r' '\n' \
-  | awk '$2 ~ /%$/ { p=$2; sub("%","",p); if (p != last) { print "PROGRESS " int(5 + p*0.85); fflush(); last=p } }'
+  | awk '$2 ~ /%$/ { p=$2; sub("%","",p); if (p != last) { print "PROGRESS " int(5 + p*0.80); fflush(); last=p } }'
 
-say "Installing kernel"; prog 92
+say "Creating 512MB swapfile"; prog 87
+dd if=/dev/zero of="$MNT/swapfile" bs=1M count=512 status=none
+chmod 600 "$MNT/swapfile"
+mkswap "$MNT/swapfile" >/dev/null
+
+say "Installing kernel"; prog 90
 mkdir -p "$MNT/boot" "$MNT/boot/grub"
 cp "$KDIR/vmlinuz" "$MNT/boot/vmlinuz"
 cp "$KDIR/initrd.img" "$MNT/boot/initrd.img"
@@ -66,13 +71,19 @@ ROOT_UUID=$(blkid -s UUID -o value "$ROOT")
 {
     echo "UUID=$ROOT_UUID / ext4 defaults,noatime 0 1"
     [ -n "$ESP" ] && echo "UUID=$(blkid -s UUID -o value "$ESP") /boot/efi vfat umask=0077 0 2"
+    echo "/swapfile none swap sw 0 0"
     echo "tmpfs /tmp tmpfs defaults,nosuid 0 0"
 } > "$MNT/etc/fstab"
 
-say "Applying keyboard and time zone"
+say "Applying keyboard and time zone"; prog 92
 /usr/local/sbin/txos-region --root "$MNT" "$KB_LAYOUT" "$KB_VARIANT" "$TZNAME"
 
-say "Installing bootloader"; prog 94
+# Mark first-run setup as completed on installed system
+mkdir -p "$MNT/home/tx/.config/txdesk"
+touch "$MNT/home/tx/.config/txdesk/setup-done"
+chown -R 1000:1000 "$MNT/home/tx/.config"
+
+say "Installing bootloader"; prog 95
 if [ $UEFI = 1 ]; then
     mkdir -p "$MNT/boot/efi"; mount "$ESP" "$MNT/boot/efi"
     grub-install --target=x86_64-efi --efi-directory="$MNT/boot/efi" --boot-directory="$MNT/boot" --removable --no-nvram --recheck
