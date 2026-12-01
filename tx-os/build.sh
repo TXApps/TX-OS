@@ -36,7 +36,7 @@ umount -lR "$W/rootfs/"{proc,sys,dev}; trap - EXIT
 cp "$W"/rootfs/boot/vmlinuz-* "$W/iso/live/vmlinuz"
 cp "$W"/rootfs/boot/initrd.img-* "$W/iso/live/initrd.img"
 rm -rf "$W"/rootfs/boot/{vmlinuz,initrd.img}-* "$W"/rootfs/tmp/*
-mksquashfs "$W/rootfs" "$W/iso/live/filesystem.squashfs" -comp xz -b 1M -noappend
+mksquashfs "$W/rootfs" "$W/iso/live/filesystem.squashfs" -comp xz -b 128K -noappend
 cp grub.cfg "$W/iso/boot/grub/grub.cfg"
 grub-mkrescue -o "$OUT/TX-OS.iso" "$W/iso" -- -volid TXOS
 ls -lh "$OUT/TX-OS.iso"
