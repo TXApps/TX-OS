@@ -3,14 +3,11 @@ set -e
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C
 apt-get update
 
-# Low-RAM initramfs optimization (reduces boot RAM usage for 256MB systems)
-mkdir -p /etc/initramfs-tools/conf.d
-printf 'BUSYBOX=y\nCOMPRESS=xz\n' > /etc/initramfs-tools/conf.d/lowram.conf
-
 apt-get install -y --no-install-recommends \
   linux-image-amd64 live-boot live-config live-config-sysvinit sysvinit-core \
   udev util-linux sudo bash kmod procps iproute2 \
   xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-fbdev xserver-xorg-video-vesa \
+  xserver-xorg-video-qxl xserver-xorg-video-vmware \
   xinit x11-xserver-utils x11-apps libx11-6 libcairo2 libxcursor1 \
   lxterminal geany network-manager bluez rfkill dbus fonts-roboto fonts-dejavu-core zram-tools \
   x11-xkb-utils xkb-data tzdata wget locales grub2-common grub-pc-bin grub-efi-amd64-bin rsync parted dosfstools e2fsprogs $(cat /tmp/extra)
@@ -46,8 +43,8 @@ echo "root:toor" | chpasswd
 echo "127.0.1.1 TX" >> /etc/hosts
 mkdir -p /etc/skel/.local/share/Trash/files
 
-# zram & swap tuning (for low-RAM machines)
-echo -e "ALGO=zstd\nPERCENT=50" > /etc/default/zramswap 2>/dev/null || true
+# zram & swap tuning (prevents RAM starvation on low-RAM machines)
+echo -e "ALGO=zstd\nPERCENT=25" > /etc/default/zramswap 2>/dev/null || true
 mkdir -p /etc/sysctl.d
 echo "vm.swappiness=80" > /etc/sysctl.d/99-txos-lowram.conf
 
