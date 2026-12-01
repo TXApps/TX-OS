@@ -38,6 +38,7 @@ printf '[Icon Theme]\nInherits=TX\n' > /usr/share/icons/default/index.theme
 # Autologin on tty1 (the tx user is created below at build time)
 sed -i 's#^1:2345:respawn.*#1:2345:respawn:/sbin/agetty --autologin tx --noclear tty1 38400 linux#' /etc/inittab
 echo "root:toor" | chpasswd
+echo "127.0.1.1 TX" >> /etc/hosts
 mkdir -p /etc/skel/.local/share/Trash/files
 
 # zram (for low-RAM machines)
