@@ -4,11 +4,6 @@ A lightweight Devuan (sysvinit) based desktop OS that aims to run in 256 MB of R
 The desktop, **txdesk**, is written from scratch in C (Xlib + Cairo): window manager, desktop icons, panel and start menu in one small program.
 Apps: LXTerminal, Geany, NetworkManager (nmtui), BlueZ. More (Dillo, Firefox ESR, LibreOffice, ...) can be downloaded from the setup app.
 
-## Build with GitHub
-1. Push this folder to a GitHub repository.
-2. Actions -> Build TX OS ISO -> Run workflow (or `git tag v0.1 && git push --tags`).
-3. Download `TX-OS.iso` from Artifacts -> TX-OS-iso.
-
 ## First run: txsetup
 Opens automatically on first login. Open it again from the TX menu -> Setup.
 - **Keyboard & time zone** (both modes): 28 keyboard layouts with a live typing test field, and a time zone list with **Detect automatically** (looks up your public IP, needs internet; pick manually when offline). The layout is applied immediately; the choice is saved with `txos-region` and, for a disk install, copied to the new system.
