@@ -1,1 +1,0 @@
-tx ALL=(root) NOPASSWD: /usr/sbin/service txos.bluetooth.service *
