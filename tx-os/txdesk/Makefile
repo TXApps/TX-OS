@@ -1,3 +1,4 @@
+
 CC ?= cc
 CFLAGS ?= -O2
 PKGS = cairo x11
@@ -6,13 +7,16 @@ PKGS += xcursor
 CFLAGS += -DHAVE_XCURSOR
 endif
 LIBS = $(shell pkg-config --cflags --libs $(PKGS)) -lm
-all: txdesk txsetup
+all: txdesk txsetup txstore
 txdesk: txdesk.c
 	$(CC) $(CFLAGS) -Wall -o $@ $< $(LIBS)
 txsetup: txsetup.c
 	$(CC) $(CFLAGS) -Wall -o $@ $< $(shell pkg-config --cflags --libs cairo x11) -lm
+txstore: txstore.c
+	$(CC) $(CFLAGS) -Wall -o $@ $< $(shell pkg-config --cflags --libs cairo x11) -lm
 install: all
 	install -Dm755 txdesk $(DESTDIR)/usr/local/bin/txdesk
 	install -Dm755 txsetup $(DESTDIR)/usr/local/bin/txsetup
+	install -Dm755 txstore $(DESTDIR)/usr/local/bin/txstore
 clean:
-	rm -f txdesk txsetup
+	rm -f txdesk txsetup txstore
