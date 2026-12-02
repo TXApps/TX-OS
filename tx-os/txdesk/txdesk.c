@@ -187,6 +187,10 @@ static void draw_icon(cairo_t *cr, const char *kind, double x, double y, double 
         cairo_move_to(cr, 10, 48); cairo_line_to(cr, 86, 48); cairo_stroke(cr);
         cairo_save(cr); cairo_translate(cr, 48, 48); cairo_scale(cr, 0.45, 1);
         cairo_new_sub_path(cr); cairo_arc(cr, 0, 0, 38, 0, 2 * M_PI); cairo_restore(cr); cairo_stroke(cr);
+    } else if (!strcmp(kind, "store")) {
+        cairo_set_line_width(cr, 6); cairo_new_sub_path(cr); cairo_arc(cr, 48, 34, 20, M_PI, 2 * M_PI); cairo_stroke(cr);
+        rrect(cr, 10, 32, 76, 58, 7); cairo_fill(cr);
+        cairo_set_source_rgb(cr, 1, 1, 1); text(cr, "TX", 48 - twidth(cr, "TX", 34, 1) / 2, 74, 34, 1);
     } else if (!strcmp(kind, "folder")) {
         cairo_move_to(cr, 8, 22); cairo_line_to(cr, 36, 22); cairo_line_to(cr, 44, 32); cairo_line_to(cr, 88, 32);
         cairo_line_to(cr, 88, 80); cairo_line_to(cr, 8, 80); cairo_close_path(cr); cairo_fill(cr);
@@ -562,6 +566,7 @@ static void add_item(Item *arr, int *n, const char *a, const char *b, const char
 static void defaults(void) {
     add_item(dicons, &ndi, "Trash", "trash", "lxterminal --working-directory=$HOME/.local/share/Trash/files || xterm");
     add_item(dicons, &ndi, "Terminal", "terminal", "lxterminal || xterm");
+    add_item(dicons, &ndi, "TX Store", "store", "txstore");
     add_item(mitems, &nmi, "Terminal", "", "lxterminal || xterm");
     add_item(mitems, &nmi, "Text Editor", "", "geany");
     add_item(mitems, &nmi, "Web Browser", "", "dillo");
@@ -570,6 +575,7 @@ static void defaults(void) {
     add_item(mitems, &nmi, "LibreOffice", "", "libreoffice");
     add_item(mitems, &nmi, "PDF Viewer", "", "mupdf");
     add_item(mitems, &nmi, "Bluetooth Settings", "", "lxterminal -e bluetoothctl || xterm -e bluetoothctl");
+    add_item(mitems, &nmi, "TX Store", "", "txstore");
     add_item(mitems, &nmi, "Setup", "", "txsetup");
     add_item(mitems, &nmi, "-", "", "");
     add_item(mitems, &nmi, "Restart", "", "sudo reboot");
