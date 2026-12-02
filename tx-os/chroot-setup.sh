@@ -23,7 +23,7 @@ apt-get autoremove -y --purge
 # Bluetooth service: txos.bluetooth.service (replaces the stock bluez init script)
 chmod +x /etc/init.d/txos.bluetooth.service
 chown -R root:root /etc/sudoers.d /etc/init.d /usr/share/tx-os /usr/local/sbin /usr/local/bin
-chmod +x /usr/local/sbin/txos-install /usr/local/sbin/txos-region /usr/local/bin/txos-detect-tz
+chmod +x /usr/local/sbin/txos-install /usr/local/sbin/txos-region /usr/local/bin/txos-detect-tz /usr/local/sbin/txos-store /usr/local/bin/txstore-selftest
 chmod 0440 /etc/sudoers.d/*
 update-rc.d -f bluetooth remove >/dev/null 2>&1 || true
 update-rc.d txos.bluetooth.service defaults
@@ -55,7 +55,7 @@ echo "tx:txos" | chpasswd
 chown -R tx:tx /home/tx
 # sudo password = the tx user's password (txos). Commands the GUI runs without a terminal need NOPASSWD.
 printf '%s\n' 'tx ALL=(ALL) ALL' \
-  'tx ALL=(root) NOPASSWD: /usr/sbin/poweroff, /sbin/poweroff, /usr/sbin/reboot, /sbin/reboot, /usr/bin/apt-get, /usr/local/sbin/txos-install, /usr/local/sbin/txos-region' \
+  'tx ALL=(root) NOPASSWD: /usr/sbin/poweroff, /sbin/poweroff, /usr/sbin/reboot, /sbin/reboot, /usr/bin/apt-get, /usr/local/sbin/txos-install, /usr/local/sbin/txos-region, /usr/local/sbin/txos-store' \
   > /etc/sudoers.d/txos
 chmod 440 /etc/sudoers.d/txos
 
