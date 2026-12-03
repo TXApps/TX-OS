@@ -9,7 +9,7 @@ apt-get install -y --no-install-recommends \
   xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-fbdev xserver-xorg-video-vesa \
   xserver-xorg-video-qxl xserver-xorg-video-vmware \
   xinit x11-xserver-utils x11-apps libx11-6 libcairo2 libxcursor1 \
-  lxterminal geany network-manager bluez rfkill dbus fonts-roboto fonts-dejavu-core zram-tools zstd \
+  lxterminal geany network-manager bluez rfkill dbus fonts-roboto fonts-dejavu-core zram-tools zstd alsa-utils \
   x11-xkb-utils xkb-data tzdata wget locales grub2-common grub-pc-bin grub-efi-amd64-bin rsync parted dosfstools e2fsprogs $(cat /tmp/extra)
 
 # --- Build txdesk (the TX desktop), then remove the build tools ---
@@ -72,4 +72,3 @@ dpkg --configure -a || true
 # Shrink the image
 apt-get clean; rm -rf /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/* /usr/share/info/*
 find /usr/share/locale -mindepth 1 -maxdepth 1 ! -name 'en*' -exec rm -rf {} +
-
