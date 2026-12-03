@@ -64,11 +64,10 @@ static int ncl;
 static Window fwin;
 static Item dicons[MAXI], mitems[MAXI];
 static int ndi, nmi, dsel = -1, mhover = -1, menu_h;
-static int trx[MAXC], trw[MAXC], wifi_x, bt_x, net_up, bt_present;
+static int trx[MAXC], trw[MAXC], wifi_x, bt_x, vol_x, net_up, bt_present, vol_state, vol_pct;
 static char last_clock[8];
 static cairo_surface_t *logo;
 static unsigned bg_top = 0xfdfdfd, bg_bot = 0xc5d0d8;
-static int vis[MAXI], nvis;
 static volatile sig_atomic_t usr2;
 static volatile sig_atomic_t usr1, running = 1;
 
@@ -207,6 +206,14 @@ static void draw_bt(cairo_t *cr, double x, double y, double alpha, int off) {
     cairo_move_to(cr, 6.5, 7.5); cairo_line_to(cr, 17.5, 16.5); cairo_line_to(cr, 12, 21); cairo_line_to(cr, 12, 3);
     cairo_line_to(cr, 17.5, 7.5); cairo_line_to(cr, 6.5, 16.5); cairo_stroke(cr);
     if (off) { cairo_move_to(cr, 3, 21); cairo_line_to(cr, 21, 3); cairo_stroke(cr); }
+    cairo_restore(cr);
+}
+static void draw_speaker(cairo_t *cr, double x, double y, double alpha, int state) {   /* 0 none, 1 muted, 2 low, 3 high */
+    cairo_save(cr); cairo_translate(cr, x, y);
+    cairo_set_source_rgba(cr, 1, 1, 1, alpha); cairo_set_line_width(cr, 2.2); cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND); cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+    cairo_move_to(cr, 3, 9); cairo_line_to(cr, 8, 9); cairo_line_to(cr, 13, 4); cairo_line_to(cr, 13, 20); cairo_line_to(cr, 8, 15); cairo_line_to(cr, 3, 15); cairo_close_path(cr); cairo_stroke(cr);
+    if (state == 1) { cairo_move_to(cr, 17, 9); cairo_line_to(cr, 23, 15); cairo_move_to(cr, 23, 9); cairo_line_to(cr, 17, 15); cairo_stroke(cr); }
+    else for (int i = 1; i <= (state == 3 ? 2 : state == 2 ? 1 : 0); i++) { cairo_new_sub_path(cr); cairo_arc(cr, 13, 12, 3.8 * i + 1.5, -M_PI / 3.2, M_PI / 3.2); cairo_stroke(cr); }
     cairo_restore(cr);
 }
 static void draw_wifi(cairo_t *cr, double x, double y, double alpha) {
@@ -387,7 +394,17 @@ static void unmanage(Client *c, int reparent) {
 }
 
 /* ---------- status / panel ---------- */
+static void read_volume(void) {
+    vol_state = 0; vol_pct = 0;
+    FILE *f = popen("amixer sget Master 2>/dev/null || amixer sget PCM 2>/dev/null", "r"); if (!f) return;
+    char l[300]; int v = -1, m = 0;
+    while (fgets(l, sizeof l, f)) { char *p = strchr(l, '['); while (p) { int x; if (sscanf(p, "[%d%%]", &x) == 1) v = x; if (!strncmp(p, "[off]", 5)) m = 1; p = strchr(p + 1, '['); } }
+    pclose(f);
+    if (v >= 0) { vol_pct = v; vol_state = m || v == 0 ? 1 : v < 50 ? 2 : 3; }
+}
 static void read_status(void) {
+    static int vtick;
+    if (vtick++ % 3 == 0) read_volume();
     net_up = 0; bt_present = 0;
     DIR *d = opendir("/sys/class/net");
     if (d) {
@@ -425,11 +442,12 @@ static void draw_panel(void) {
     char clk[8]; strftime(clk, sizeof clk, "%H:%M", &tm); snprintf(last_clock, sizeof last_clock, "%s", clk);
     double cw = twidth(cr, clk, 21, 1), clx = SW - 14 - cw;
     cairo_set_source_rgb(cr, 1, 1, 1); text(cr, clk, clx, 28, 21, 1);
-    wifi_x = (int)clx - 14 - 24; bt_x = wifi_x - 10 - 24;
+    wifi_x = (int)clx - 14 - 24; bt_x = wifi_x - 10 - 24; vol_x = bt_x - 10 - 24;
+    draw_speaker(cr, vol_x, 8, vol_state ? 1.0 : 0.3, vol_state);
     draw_bt(cr, bt_x, 8, bt_present == 2 ? 1.0 : (bt_present ? 0.55 : 0.3), bt_present == 1);
     draw_wifi(cr, wifi_x, 8, net_up ? 1.0 : 0.4);
     /* tasks */
-    int left = PANEL_H + 10, right = bt_x - 14;
+    int left = PANEL_H + 10, right = vol_x - 14;
     if (ncl > 0) {
         int bw = (right - left) / ncl - 4; if (bw > 180) bw = 180; if (bw < 40) bw = 40;
         for (int i = 0; i < ncl; i++) {
@@ -450,8 +468,9 @@ static void panel_click(int x) {
             if (cl[i].win == fwin && !cl[i].iconic) iconify(&cl[i]); else focus_client(&cl[i]);
             return;
         }
-    if (x >= wifi_x && x < wifi_x + 24) spawn("lxterminal -e nmtui || xterm -e nmtui");
-    else if (x >= bt_x && x < bt_x + 24 && bt_present) spawn("sudo service txos.bluetooth.service toggle");
+    if (x >= wifi_x && x < wifi_x + 24) spawn("txapplet network");
+    else if (x >= bt_x && x < bt_x + 24) spawn("txapplet bluetooth");
+    else if (x >= vol_x && x < vol_x + 24) spawn("txapplet volume");
 }
 
 /* ---------- desktop ---------- */
@@ -502,49 +521,146 @@ static int cmd_exists(const char *cmd) {
     const char *alt = strstr(cmd, "||");
     return alt ? cmd_exists(alt + 2) : 0;
 }
-static void build_vis(void) {   /* kurulu olmayan uygulamalarin menu girdileri gizlenir */
-    nvis = 0;
-    for (int i = 0; i < nmi; i++) {
-        if (strcmp(mitems[i].name, "-") && !cmd_exists(mitems[i].cmd)) continue;
-        if (!strcmp(mitems[i].name, "-") && (nvis == 0 || !strcmp(mitems[vis[nvis - 1]].name, "-"))) continue;
-        vis[nvis++] = i;
+/* ---- installed applications: .desktop files ---- */
+typedef struct { char name[64]; char exec[220]; int cat, term; } DApp;
+static DApp dapps[600]; static int ndapps; static long dapps_sig = -1;
+static const char *catname[] = {"Accessories", "Development", "Education", "Games", "Graphics", "Internet", "Media", "Office", "System", "Other"};
+#define NCAT 10
+enum { R_ITEM, R_SEP, R_CAT, R_APP, R_BACK };
+typedef struct { char label[72]; int kind, idx; } Row;
+static Row mrows[700]; static int nrows, menu_level, menu_scroll, menu_total;
+
+static int map_cat(const char *c) {
+    if (strstr(c, "Game")) return 3;
+    if (strstr(c, "Development")) return 1;
+    if (strstr(c, "Graphics")) return 4;
+    if (strstr(c, "WebBrowser") || strstr(c, "Network") || strstr(c, "Email") || strstr(c, "InstantMessaging")) return 5;
+    if (strstr(c, "AudioVideo") || strstr(c, "Audio") || strstr(c, "Video") || strstr(c, "Player")) return 6;
+    if (strstr(c, "Office")) return 7;
+    if (strstr(c, "Education") || strstr(c, "Science")) return 2;
+    if (strstr(c, "System") || strstr(c, "Settings") || strstr(c, "Monitor")) return 8;
+    if (strstr(c, "Utility") || strstr(c, "Accessories")) return 0;
+    return 9;
+}
+static int app_dirs(char dirs[][300]) {
+    int n = 0; const char *ov = getenv("TXDESK_APPS_DIR"), *h = getenv("HOME");
+    if (ov) { char t[900]; snprintf(t, sizeof t, "%s", ov); for (char *d = strtok(t, ":"); d && n < 4; d = strtok(NULL, ":")) snprintf(dirs[n++], 300, "%s", d); return n; }
+    snprintf(dirs[n++], 300, "/usr/share/applications"); snprintf(dirs[n++], 300, "/usr/local/share/applications");
+    snprintf(dirs[n++], 300, "%s/.local/share/applications", h ? h : ""); return n;
+}
+static int cmp_dapp(const void *a, const void *b) {
+    const DApp *x = a, *y = b; if (x->cat != y->cat) return x->cat - y->cat; return strcasecmp(x->name, y->name);
+}
+static void parse_desktop(const char *path) {
+    FILE *f = fopen(path, "r"); if (!f) return;
+    char line[700], name[64] = "", exec[220] = "", cats[240] = "", tryexec[120] = "";
+    int in = 0, nodisp = 0, hidden = 0, term = 0, isapp = 0, only = 0;
+    while (fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        if (line[0] == '[') { in = !strcmp(line, "[Desktop Entry]"); continue; }
+        if (!in) continue;
+        if (!strncmp(line, "Name=", 5) && !name[0]) snprintf(name, sizeof name, "%s", line + 5);
+        else if (!strncmp(line, "Exec=", 5) && !exec[0]) snprintf(exec, sizeof exec, "%s", line + 5);
+        else if (!strncmp(line, "Categories=", 11)) snprintf(cats, sizeof cats, "%s", line + 11);
+        else if (!strncmp(line, "TryExec=", 8)) snprintf(tryexec, sizeof tryexec, "%s", line + 8);
+        else if (!strcmp(line, "NoDisplay=true")) nodisp = 1;
+        else if (!strcmp(line, "Hidden=true")) hidden = 1;
+        else if (!strcmp(line, "Terminal=true")) term = 1;
+        else if (!strcmp(line, "Type=Application")) isapp = 1;
+        else if (!strncmp(line, "OnlyShowIn=", 11)) only = 1;
     }
-    while (nvis && !strcmp(mitems[vis[nvis - 1]].name, "-")) nvis--;
+    fclose(f);
+    if (!isapp || nodisp || hidden || only || !name[0] || !exec[0] || ndapps >= 600) return;
+    if (tryexec[0] && !cmd_exists(tryexec)) return;
+    for (int i = 0; i < ndapps; i++) if (!strcasecmp(dapps[i].name, name)) return;
+    DApp *d = &dapps[ndapps]; memset(d, 0, sizeof *d); snprintf(d->name, sizeof d->name, "%s", name);
+    size_t j = 0;   /* drop %f %U ... field codes */
+    for (size_t i = 0; exec[i] && j < sizeof d->exec - 1; i++) {
+        if (exec[i] == '%') { if (exec[i + 1] == '%') { d->exec[j++] = '%'; i++; } else if (exec[i + 1]) i++; } else d->exec[j++] = exec[i];
+    }
+    while (j > 0 && d->exec[j - 1] == ' ') j--; d->exec[j] = 0;
+    d->cat = map_cat(cats); d->term = term; ndapps++;
+}
+static void scan_apps(void) {
+    char dirs[4][300]; int nd = app_dirs(dirs); long sig = 0; struct stat st;
+    for (int i = 0; i < nd; i++) if (stat(dirs[i], &st) == 0) sig += (long)st.st_mtime + (long)st.st_size;
+    if (sig == dapps_sig) return;
+    dapps_sig = sig; ndapps = 0;
+    for (int i = 0; i < nd; i++) {
+        DIR *d = opendir(dirs[i]); if (!d) continue; struct dirent *e;
+        while ((e = readdir(d))) {
+            size_t l = strlen(e->d_name); if (l < 9 || strcmp(e->d_name + l - 8, ".desktop")) continue;
+            char p[700]; snprintf(p, sizeof p, "%s/%s", dirs[i], e->d_name); parse_desktop(p);
+        }
+        closedir(d);
+    }
+    qsort(dapps, (size_t)ndapps, sizeof(DApp), cmp_dapp);
+}
+static void add_row(const char *l, int kind, int idx) {
+    if (nrows >= 700) return; if (kind == R_SEP && (nrows == 0 || mrows[nrows - 1].kind == R_SEP)) return;
+    snprintf(mrows[nrows].label, sizeof mrows[nrows].label, "%s", l); mrows[nrows].kind = kind; mrows[nrows].idx = idx; nrows++;
+}
+static int row_h(int kind) { return kind == R_SEP ? SEP_H : ITEM_H; }
+static void build_rows(void) {
+    nrows = 0;
+    if (menu_level == 0) {
+        for (int i = 0; i < nmi; i++) {
+            if (!strcmp(mitems[i].name, "-")) add_row("", R_SEP, 0);
+            else if (!strcmp(mitems[i].name, "@apps")) { for (int c = 0; c < NCAT; c++) { int n = 0; for (int k = 0; k < ndapps; k++) n += dapps[k].cat == c; if (n) add_row(catname[c], R_CAT, c); } }
+            else if (cmd_exists(mitems[i].cmd)) add_row(mitems[i].name, R_ITEM, i);
+        }
+        while (nrows && mrows[nrows - 1].kind == R_SEP) nrows--;
+    } else {
+        add_row("Back", R_BACK, 0);
+        for (int k = 0; k < ndapps; k++) if (dapps[k].cat == menu_level - 1) add_row(dapps[k].name, R_APP, k);
+    }
+}
+static void compute_menu_h(void) {
+    int t = 12; for (int i = 0; i < nrows; i++) t += row_h(mrows[i].kind);
+    int maxh = SH - PANEL_H - 24; menu_total = t; menu_h = t < maxh ? t : maxh;
+    int mx = t - menu_h; if (menu_scroll > mx) menu_scroll = mx; if (menu_scroll < 0) menu_scroll = 0;
 }
 static int menu_item_at(int y) {
-    int cy = 6;
-    for (int k = 0; k < nvis; k++) {
-        int i = vis[k], sep = !strcmp(mitems[i].name, "-"), h = sep ? SEP_H : ITEM_H;
-        if (y >= cy && y < cy + h) return sep ? -1 : i;
-        cy += h;
-    }
+    int cy = 6 - menu_scroll;
+    if (y < 0 || y >= menu_h) return -1;
+    for (int i = 0; i < nrows; i++) { int h = row_h(mrows[i].kind); if (y >= cy && y < cy + h) return mrows[i].kind == R_SEP ? -1 : i; cy += h; }
     return -1;
 }
 static void draw_menu(void) {
     if (!menu) return;
     cairo_surface_t *s; cairo_t *cr = cbegin(menu, MENU_W, menu_h, &s);
     RGB(cr, 0x555555); cairo_paint(cr);
-    int cy = 6;
-    for (int k = 0; k < nvis; k++) {
-        int i = vis[k];
-        if (!strcmp(mitems[i].name, "-")) {
-            cairo_set_source_rgba(cr, 1, 1, 1, 0.25); cairo_rectangle(cr, 14, cy + SEP_H / 2, MENU_W - 28, 1); cairo_fill(cr); cy += SEP_H; continue;
-        }
+    int cy = 6 - menu_scroll;
+    for (int i = 0; i < nrows; i++) {
+        Row *r = &mrows[i]; int h = row_h(r->kind);
+        if (cy + h < 0 || cy > menu_h) { cy += h; continue; }
+        if (r->kind == R_SEP) { cairo_set_source_rgba(cr, 1, 1, 1, 0.25); cairo_rectangle(cr, 14, cy + SEP_H / 2, MENU_W - 28, 1); cairo_fill(cr); cy += h; continue; }
         if (i == mhover) { RGB(cr, 0x727272); rrect(cr, 6, cy, MENU_W - 12, ITEM_H, 4); cairo_fill(cr); }
-        cairo_set_source_rgb(cr, 1, 1, 1); text(cr, mitems[i].name, 20, cy + 25, 16, 0);
-        cy += ITEM_H;
+        cairo_set_source_rgb(cr, 1, 1, 1);
+        char buf[100]; fit(cr, r->label, MENU_W - 70, 16, 0, buf, sizeof buf);
+        if (r->kind == R_BACK) {
+            cairo_set_line_width(cr, 2); cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND); cairo_move_to(cr, 26, cy + 12); cairo_line_to(cr, 19, cy + 19); cairo_line_to(cr, 26, cy + 26); cairo_stroke(cr);
+            text(cr, buf, 40, cy + 25, 16, 0);
+        } else {
+            text(cr, buf, 20, cy + 25, 16, 0);
+            if (r->kind == R_CAT) { cairo_set_line_width(cr, 2); cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND); cairo_move_to(cr, MENU_W - 28, cy + 12); cairo_line_to(cr, MENU_W - 21, cy + 19); cairo_line_to(cr, MENU_W - 28, cy + 26); cairo_stroke(cr); }
+        }
+        cy += h;
     }
+    if (menu_total > menu_h) { double th = (double)menu_h * menu_h / menu_total, ty = (double)menu_scroll / (menu_total - menu_h) * (menu_h - th); cairo_set_source_rgba(cr, 1, 1, 1, 0.35); rrect(cr, MENU_W - 6, ty + 2, 4, th - 4, 2); cairo_fill(cr); }
     cend(cr, s);
 }
 void close_menu(void) {
     if (!menu) return;
     XUngrabPointer(dpy, CurrentTime); XDestroyWindow(dpy, menu); menu = 0; mhover = -1;
 }
+static void menu_rebuild(void) {
+    build_rows(); compute_menu_h(); mhover = -1;
+    if (menu) { XMoveResizeWindow(dpy, menu, 0, SH - PANEL_H - menu_h, MENU_W, (unsigned)menu_h); draw_menu(); }
+}
 void toggle_menu(void) {
     if (menu) { close_menu(); return; }
-    menu_h = 12;
-    build_vis();
-    for (int k = 0; k < nvis; k++) menu_h += strcmp(mitems[vis[k]].name, "-") ? ITEM_H : SEP_H;
+    menu_level = 0; menu_scroll = 0; scan_apps(); build_rows(); compute_menu_h();
     XSetWindowAttributes sa; sa.override_redirect = True; sa.background_pixel = 0x555555;
     sa.event_mask = ExposureMask | ButtonPressMask | PointerMotionMask;
     menu = XCreateWindow(dpy, root, 0, SH - PANEL_H - menu_h, MENU_W, menu_h, 0, CopyFromParent, InputOutput, CopyFromParent,
@@ -552,6 +668,12 @@ void toggle_menu(void) {
     XMapRaised(dpy, menu);
     XGrabPointer(dpy, menu, False, ButtonPressMask | PointerMotionMask, GrabModeAsync, GrabModeAsync, None, None, CurrentTime);
     draw_menu();
+}
+static void launch_app(const DApp *d) {
+    if (!d->term) { char cmd[300]; snprintf(cmd, sizeof cmd, "%s", d->exec); spawn(cmd); return; }
+    char path[120]; snprintf(path, sizeof path, "/tmp/txdesk-%d-term.sh", (int)getuid());
+    FILE *f = fopen(path, "w"); if (!f) return; fprintf(f, "#!/bin/sh\nexec %s\n", d->exec); fclose(f); chmod(path, 0700);
+    char cmd[300]; snprintf(cmd, sizeof cmd, "if command -v lxterminal >/dev/null 2>&1; then lxterminal -e %s; else xterm -e %s; fi", path, path); spawn(cmd);
 }
 static void launch(const char *cmd) {
     if (!strcmp(cmd, "@quit")) running = 0; else spawn(cmd);
@@ -564,18 +686,17 @@ static void add_item(Item *arr, int *n, const char *a, const char *b, const char
     snprintf(it->name, sizeof it->name, "%s", a); snprintf(it->icon, sizeof it->icon, "%s", b); snprintf(it->cmd, sizeof it->cmd, "%s", c);
 }
 static void defaults(void) {
-    add_item(dicons, &ndi, "Trash", "trash", "lxterminal --working-directory=$HOME/.local/share/Trash/files || xterm");
+    add_item(dicons, &ndi, "Trash", "trash", "txfiles trash:");
+    add_item(dicons, &ndi, "Files", "folder", "txfiles");
     add_item(dicons, &ndi, "Terminal", "terminal", "lxterminal || xterm");
     add_item(dicons, &ndi, "TX Store", "store", "txstore");
     add_item(mitems, &nmi, "Terminal", "", "lxterminal || xterm");
+    add_item(mitems, &nmi, "Files", "", "txfiles");
     add_item(mitems, &nmi, "Text Editor", "", "geany");
-    add_item(mitems, &nmi, "Web Browser", "", "dillo");
-    add_item(mitems, &nmi, "Firefox", "", "firefox-esr");
-    add_item(mitems, &nmi, "Files", "", "pcmanfm");
-    add_item(mitems, &nmi, "LibreOffice", "", "libreoffice");
-    add_item(mitems, &nmi, "PDF Viewer", "", "mupdf");
-    add_item(mitems, &nmi, "Bluetooth Settings", "", "lxterminal -e bluetoothctl || xterm -e bluetoothctl");
     add_item(mitems, &nmi, "TX Store", "", "txstore");
+    add_item(mitems, &nmi, "-", "", "");
+    add_item(mitems, &nmi, "@apps", "", "");
+    add_item(mitems, &nmi, "-", "", "");
     add_item(mitems, &nmi, "Setup", "", "txsetup");
     add_item(mitems, &nmi, "-", "", "");
     add_item(mitems, &nmi, "Restart", "", "sudo reboot");
@@ -692,12 +813,23 @@ static void handle(XEvent *e) {
     case ButtonPress: {
         XButtonEvent *b = &e->xbutton; Client *c;
         if (menu && b->window == menu) {
+            if (b->button == Button4 || b->button == Button5) { menu_scroll += b->button == Button4 ? -2 * ITEM_H : 2 * ITEM_H; compute_menu_h(); draw_menu(); break; }
             int inside = b->x >= 0 && b->x < MENU_W && b->y >= 0 && b->y < menu_h;
             int it = inside ? menu_item_at(b->y) : -1;
-            char cmd[200]; snprintf(cmd, sizeof cmd, "%s", it >= 0 ? mitems[it].cmd : "");
-            close_menu();
-            if (it >= 0 && b->button == Button1) launch(cmd);
-        } else if (b->window == panel) { if (b->button == Button1) panel_click(b->x); }
+            if (it >= 0 && b->button == Button1) {
+                Row r = mrows[it];
+                if (r.kind == R_CAT) { menu_level = r.idx + 1; menu_scroll = 0; menu_rebuild(); }
+                else if (r.kind == R_BACK) { menu_level = 0; menu_scroll = 0; menu_rebuild(); }
+                else if (r.kind == R_APP) { DApp d = dapps[r.idx]; close_menu(); launch_app(&d); }
+                else { char cmd[200]; snprintf(cmd, sizeof cmd, "%s", mitems[r.idx].cmd); close_menu(); launch(cmd); }
+            } else close_menu();
+        } else if (b->window == panel) {
+            if (b->button == Button1) panel_click(b->x);
+            else if ((b->button == Button4 || b->button == Button5) && b->x >= vol_x - 4 && b->x < vol_x + 28) {
+                spawn(b->button == Button4 ? "amixer -q sset Master 5%+ unmute || amixer -q sset PCM 5%+ unmute" : "amixer -q sset Master 5%- unmute || amixer -q sset PCM 5%- unmute");
+                read_volume(); draw_panel();
+            }
+        }
         else if (b->window == desk) desk_press(b);
         else if ((c = find_win(b->window))) { focus_client(c); XAllowEvents(dpy, ReplayPointer, b->time); }
         else if ((c = find_frame(b->window))) frame_press(c, b);
@@ -798,6 +930,7 @@ int main(void) {
     XSetWindowBackground(dpy, root, 0xc5d0d8); XClearWindow(dpy, root);
 
     defaults(); load_config(); load_bg();
+    spawn("amixer -q sset Master 70% unmute; amixer -q sset Speaker unmute; amixer -q sset PCM 100% unmute");
     const char *lp = getenv("TX_LOGO"); logo = cairo_image_surface_create_from_png(lp ? lp : "/usr/share/tx-os/TX.png");
     read_status();
 
@@ -833,9 +966,9 @@ int main(void) {
         fd_set fds; FD_ZERO(&fds); FD_SET(xfd, &fds);
         struct timeval tv = {1, 0};
         if (select(xfd + 1, &fds, NULL, NULL, &tv) == 0) {
-            int on = net_up, bp = bt_present; read_status();
+            int on = net_up, bp = bt_present, vs = vol_state, vp = vol_pct; read_status();
             time_t t = time(NULL); struct tm tm; localtime_r(&t, &tm); char clk[8]; strftime(clk, sizeof clk, "%H:%M", &tm);
-            if (on != net_up || bp != bt_present || strcmp(clk, last_clock)) draw_panel();
+            if (on != net_up || bp != bt_present || vs != vol_state || vp != vol_pct || strcmp(clk, last_clock)) draw_panel();
         }
     }
     XCloseDisplay(dpy);
