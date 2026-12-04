@@ -1,0 +1,50 @@
+#!/bin/bash
+# txstore-selftest - checks every app in the TX Store catalog on a real TX OS system.
+#   txstore-selftest --check                 fast: is each package available in the repositories?
+#   txstore-selftest --install [PKG ...]     slow: install each app, check that its program exists, remove it again
+# Needs internet and package lists (run "sudo apt-get update" first). Report: /tmp/txstore-selftest.csv
+CAT="${TXSTORE_CATALOG:-/usr/share/tx-os/store/catalog.txt}"
+REPORT="${TXSTORE_REPORT:-/tmp/txstore-selftest.csv}"
+SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo"
+MODE="${1:---check}"; shift || true
+ONLY=" $* "
+
+[ -f "$CAT" ] || { echo "catalog not found: $CAT"; exit 2; }
+case "$MODE" in --check|--install) ;; *) echo "usage: txstore-selftest --check | --install [PKG ...]"; exit 2 ;; esac
+
+first_word() {   # program name that "Open" would start
+    local c="$1"; c="${c#term:}"; c="${c#sudo }"; echo "${c%% *}"
+}
+echo "pkg,package_status,program,program_status" > "$REPORT"
+total=0; ok=0; missing=0; bad=0; missing_list=""; bad_list=""
+while IFS='|' read -r name pkg cmd cat desc; do
+    case "$name" in ''|'#'*) continue ;; esac
+    if [ "$ONLY" != "  " ] && [[ "$ONLY" != *" $pkg "* ]]; then continue; fi
+    total=$((total + 1)); prog=$(first_word "$cmd")
+    cand=$(apt-cache policy "$pkg" 2>/dev/null | sed -n 's/^ *Candidate: //p')
+    if [ -z "$cand" ] || [ "$cand" = "(none)" ]; then
+        echo "MISSING   $pkg  ($name) - not in the package lists"
+        echo "$pkg,missing,$prog,-" >> "$REPORT"; missing=$((missing + 1)); missing_list="$missing_list $pkg"; continue
+    fi
+    if [ "$MODE" = "--check" ]; then
+        echo "available $pkg  ($cand)"; echo "$pkg,available,$prog,-" >> "$REPORT"; ok=$((ok + 1)); continue
+    fi
+    echo "== installing $pkg"
+    if $SUDO apt-get install -y --no-install-recommends "$pkg" >/tmp/txstore-selftest.last 2>&1 \
+       && dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "install ok installed"; then
+        if command -v "$prog" >/dev/null 2>&1; then ps="found"; else ps="NOT-FOUND"; fi
+        echo "installed $pkg  program '$prog': $ps"
+        echo "$pkg,installed,$prog,$ps" >> "$REPORT"
+        if [ "$ps" = found ]; then ok=$((ok + 1)); else bad=$((bad + 1)); bad_list="$bad_list $pkg"; fi
+    else
+        echo "FAILED    $pkg  (see /tmp/txstore-selftest.last)"
+        echo "$pkg,install-failed,$prog,-" >> "$REPORT"; bad=$((bad + 1)); bad_list="$bad_list $pkg"
+    fi
+    $SUDO apt-get remove -y --autoremove "$pkg" >/dev/null 2>&1
+done < "$CAT"
+echo
+echo "Checked $total apps: $ok ok, $missing missing from the repositories, $bad with problems."
+[ -n "$missing_list" ] && echo "Missing:$missing_list"
+[ -n "$bad_list" ] && echo "Problems:$bad_list"
+echo "Report: $REPORT"
+[ $((missing + bad)) -eq 0 ]

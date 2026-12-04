@@ -1,0 +1,157 @@
+# Name|package|open command|category|description   (open command starting with term: runs in a terminal)
+Chromium|chromium|chromium|Internet|A basic and fast web browser.
+Firefox ESR|firefox-esr|firefox-esr|Internet|Mozilla's full-featured web browser.
+Dillo|dillo|dillo|Internet|Tiny, very fast graphical web browser.
+Falkon|falkon|falkon|Internet|Lightweight Qt web browser.
+Epiphany|epiphany-browser|epiphany|Internet|Simple GNOME web browser.
+NetSurf|netsurf-gtk|netsurf-gtk|Internet|Small, fast and light web browser.
+Lynx|lynx|term:lynx https://duckduckgo.com|Internet|Text-mode web browser.
+w3m|w3m|term:w3m https://duckduckgo.com|Internet|Text-mode browser with inline images.
+Links|links2|term:links2 https://duckduckgo.com|Internet|Text and graphics web browser.
+Thunderbird|thunderbird|thunderbird|Internet|Email, news and chat client.
+Claws Mail|claws-mail|claws-mail|Internet|Fast and lightweight email client.
+Geary|geary|geary|Internet|Simple email client.
+HexChat|hexchat|hexchat|Internet|Graphical IRC chat client.
+Pidgin|pidgin|pidgin|Internet|Multi-protocol instant messenger.
+Telegram Desktop|telegram-desktop|telegram-desktop|Internet|Telegram messenger desktop client.
+Transmission|transmission-gtk|transmission-gtk|Internet|Simple BitTorrent client.
+qBittorrent|qbittorrent|qbittorrent|Internet|Feature-rich BitTorrent client.
+FileZilla|filezilla|filezilla|Internet|FTP and SFTP client.
+Remmina|remmina|remmina|Internet|Remote desktop client.
+LibreOffice|libreoffice|libreoffice|Office|Full office suite: Writer, Calc, Impress and more.
+AbiWord|abiword|abiword|Office|Lightweight word processor.
+Gnumeric|gnumeric|gnumeric|Office|Powerful spreadsheet application.
+Evince|evince|evince|Office|PDF and document viewer.
+MuPDF|mupdf|mupdf|Office|Tiny and fast PDF viewer.
+Zathura|zathura|zathura|Office|Minimal keyboard-driven document viewer.
+Okular|okular|okular|Office|Universal document viewer.
+Calibre|calibre|calibre|Office|E-book reader and library manager.
+Scribus|scribus|scribus|Office|Desktop publishing.
+Xournal++|xournalpp|xournalpp|Office|Handwritten notes and PDF annotation.
+GnuCash|gnucash|gnucash|Office|Personal and small business finance.
+KeePassXC|keepassxc|keepassxc|Office|Offline password manager.
+FocusWriter|focuswriter|focuswriter|Office|Distraction-free writing environment.
+Texmaker|texmaker|texmaker|Office|LaTeX editor.
+GIMP|gimp|gimp|Graphics|Powerful image editor.
+Inkscape|inkscape|inkscape|Graphics|Vector graphics editor.
+Krita|krita|krita|Graphics|Digital painting studio.
+Blender|blender|blender|Graphics|3D creation suite.
+Darktable|darktable|darktable|Graphics|Photography workflow and RAW developer.
+RawTherapee|rawtherapee|rawtherapee|Graphics|Advanced RAW photo editor.
+Shotwell|shotwell|shotwell|Graphics|Photo manager.
+gThumb|gthumb|gthumb|Graphics|Image viewer and browser.
+Geeqie|geeqie|geeqie|Graphics|Fast image viewer.
+Ristretto|ristretto|ristretto|Graphics|Lightweight picture viewer.
+Pinta|pinta|pinta|Graphics|Simple drawing and image editing.
+MyPaint|mypaint|mypaint|Graphics|Fast digital painting.
+KolourPaint|kolourpaint|kolourpaint|Graphics|Easy-to-use paint program.
+Drawing|drawing|drawing|Graphics|Basic image editor.
+Flameshot|flameshot|flameshot|Graphics|Screenshot tool with annotations.
+LibreCAD|librecad|librecad|Graphics|2D CAD application.
+FreeCAD|freecad|freecad|Graphics|Parametric 3D CAD modeler.
+OpenSCAD|openscad|openscad|Graphics|Programmer's solid 3D CAD modeler.
+Gwenview|gwenview|gwenview|Graphics|Image viewer from KDE.
+VLC|vlc|vlc|Media|Plays almost any video or audio file.
+mpv|mpv|mpv --player-operation-mode=pseudo-gui|Media|Minimal and powerful media player.
+Audacious|audacious|audacious|Media|Lightweight audio player.
+Rhythmbox|rhythmbox|rhythmbox|Media|Music player and library.
+SMPlayer|smplayer|smplayer|Media|Media player with many options.
+Parole|parole|parole|Media|Simple media player.
+cmus|cmus|term:cmus|Media|Small console music player.
+Clementine|clementine|clementine|Media|Music player and library organizer.
+Audacity|audacity|audacity|Media|Audio recorder and editor.
+Kdenlive|kdenlive|kdenlive|Media|Video editor.
+HandBrake|handbrake|ghb|Media|Video transcoder.
+OBS Studio|obs-studio|obs|Media|Recording and live streaming.
+OpenShot|openshot-qt|openshot-qt|Media|Easy video editor.
+Shotcut|shotcut|shotcut|Media|Cross-platform video editor.
+SimpleScreenRecorder|simplescreenrecorder|simplescreenrecorder|Media|Record your screen.
+Peek|peek|peek|Media|Record short GIF animations of your screen.
+EasyTAG|easytag|easytag|Media|Edit tags of audio files.
+Sound Juicer|sound-juicer|sound-juicer|Media|Audio CD ripper.
+Brasero|brasero|brasero|Media|CD and DVD burner.
+K3b|k3b|k3b|Media|CD and DVD burning from KDE.
+LMMS|lmms|lmms|Media|Music production studio.
+SuperTux|supertux|supertux2|Games|Classic 2D jump and run platformer.
+SuperTuxKart|supertuxkart|supertuxkart|Games|3D kart racing game.
+0 A.D.|0ad|0ad|Games|Ancient warfare real-time strategy.
+Chromium B.S.U.|chromium-bsu|chromium-bsu|Games|Fast-paced arcade space shooter.
+Frozen Bubble|frozen-bubble|frozen-bubble|Games|Bubble shooting puzzle game.
+GNOME Chess|gnome-chess|gnome-chess|Games|Play chess against the computer.
+PySolFC|pysolfc|pysolfc|Games|Over 1000 solitaire card games.
+GNOME Sudoku|gnome-sudoku|gnome-sudoku|Games|Sudoku puzzles.
+AisleRiot Solitaire|aisleriot|sol|Games|A collection of card games.
+Minetest|minetest|minetest|Games|Open source voxel sandbox.
+OpenTTD|openttd|openttd|Games|Transport tycoon simulation.
+Battle for Wesnoth|wesnoth|wesnoth|Games|Turn-based fantasy strategy.
+Extreme Tux Racer|extremetuxracer|etr|Games|Race down snowy slopes as Tux.
+Neverball|neverball|neverball|Games|Tilt the floor to roll the ball.
+Warzone 2100|warzone2100|warzone2100|Games|Real-time strategy and tactics.
+Hedgewars|hedgewars|hedgewars|Games|Turn-based artillery with hedgehogs.
+Endless Sky|endless-sky|endless-sky|Games|Space exploration and trading.
+Pingus|pingus|pingus|Games|Lemmings-like puzzle game.
+Lincity-NG|lincity-ng|lincity-ng|Games|City building simulation.
+FreeCiv|freeciv-client-gtk3|freeciv-gtk3|Games|Turn-based empire building.
+GNOME Mines|gnome-mines|gnome-mines|Games|Minesweeper.
+GNOME Mahjongg|gnome-mahjongg|gnome-mahjongg|Games|Mahjongg solitaire.
+Quadrapassel|quadrapassel|quadrapassel|Games|Falling blocks puzzle.
+Tux Paint|tuxpaint|tuxpaint|Education|Drawing program for children.
+GCompris|gcompris-qt|gcompris-qt|Education|Educational activities for children.
+Tux Math|tuxmath|tuxmath|Education|Math arcade game.
+Stellarium|stellarium|stellarium|Education|Planetarium for your computer.
+Kalzium|kalzium|kalzium|Education|Periodic table of the elements.
+Klavaro|klavaro|klavaro|Education|Touch typing tutor.
+Geany|geany|geany|Development|Fast and lightweight code editor.
+Vim|vim|term:vim|Development|Highly configurable text editor.
+Neovim|neovim|term:nvim|Development|Modern Vim fork.
+Emacs|emacs|emacs|Development|Extensible editor and environment.
+GNU nano|nano|term:nano|Development|Small and friendly terminal editor.
+Kate|kate|kate|Development|Advanced text editor from KDE.
+Gedit|gedit|gedit|Development|GNOME text editor.
+Mousepad|mousepad|mousepad|Development|Simple text editor.
+Code::Blocks|codeblocks|codeblocks|Development|C and C++ IDE.
+Thonny|thonny|thonny|Development|Python IDE for beginners.
+IDLE|idle|idle|Development|Python's integrated development environment.
+Meld|meld|meld|Development|Visual diff and merge tool.
+DB Browser for SQLite|sqlitebrowser|sqlitebrowser|Development|Create and edit SQLite databases.
+Wireshark|wireshark|term:sudo wireshark|Development|Network protocol analyzer.
+tmux|tmux|term:tmux|Development|Terminal multiplexer.
+Glade|glade|glade|Development|GTK user interface designer.
+Qt Creator|qtcreator|qtcreator|Development|IDE for Qt applications.
+Bluefish|bluefish|bluefish|Development|Editor for web developers.
+GParted|gparted|term:sudo gparted|System|Partition editor.
+htop|htop|term:htop|System|Interactive process viewer.
+btop|btop|term:btop|System|Resource monitor with a nice interface.
+Synaptic|synaptic|term:sudo synaptic|System|Graphical package manager.
+GDebi|gdebi|term:sudo gdebi-gtk|System|Install local .deb packages.
+BleachBit|bleachbit|bleachbit|System|Free disk space and clean your system.
+Baobab|baobab|baobab|System|Disk usage analyzer.
+GNOME Disks|gnome-disk-utility|gnome-disks|System|Disk management utility.
+Timeshift|timeshift|term:sudo timeshift-gtk|System|System restore with snapshots.
+HardInfo|hardinfo|hardinfo|System|System information and benchmarks.
+CPU-X|cpu-x|cpu-x|System|Shows CPU and hardware information.
+ncdu|ncdu|term:ncdu|System|Disk usage in the terminal.
+Midnight Commander|mc|term:mc|System|Two-pane terminal file manager.
+Ranger|ranger|term:ranger|System|Terminal file manager with previews.
+Terminator|terminator|terminator|System|Multiple terminals in one window.
+Kitty|kitty|kitty|System|Fast GPU-based terminal.
+Tilix|tilix|tilix|System|Tiling terminal emulator.
+Xfce Terminal|xfce4-terminal|xfce4-terminal|System|Simple terminal emulator.
+Task Manager|xfce4-taskmanager|xfce4-taskmanager|System|Easy-to-use task manager.
+Gufw|gufw|term:sudo gufw|System|Graphical firewall setup.
+ClamTk|clamtk|clamtk|System|Graphical virus scanner.
+Virt-Manager|virt-manager|virt-manager|System|Manage virtual machines.
+Galculator|galculator|galculator|Utilities|Simple scientific calculator.
+GNOME Calculator|gnome-calculator|gnome-calculator|Utilities|Calculator with advanced modes.
+Redshift|redshift-gtk|redshift-gtk|Utilities|Adjust screen color at night.
+Engrampa|engrampa|engrampa|Utilities|Archive manager.
+File Roller|file-roller|file-roller|Utilities|Create and extract archives.
+Xarchiver|xarchiver|xarchiver|Utilities|Lightweight archive manager.
+PCManFM|pcmanfm|pcmanfm|Utilities|Fast and lightweight file manager.
+Thunar|thunar|thunar|Utilities|Modern file manager.
+Dolphin|dolphin|dolphin|Utilities|File manager from KDE.
+Ark|ark|ark|Utilities|Archiving tool from KDE.
+Catfish|catfish|catfish|Utilities|Versatile file search.
+Xfburn|xfburn|xfburn|Utilities|Simple CD and DVD burner.
+Font Manager|font-manager|font-manager|Utilities|Preview and manage fonts.
+Cheese|cheese|cheese|Utilities|Webcam photos and videos.
