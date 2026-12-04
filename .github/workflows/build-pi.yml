@@ -1,0 +1,105 @@
+name: Build TX OS
+# One workflow for both projects in this repository:
+#   tx-os/     -> x86-64 live ISO
+#   tx-os-pi/  -> Raspberry Pi SD card image (arm64)
+# Run it from the Actions tab and pick the target. Tags: v*  builds the ISO, pi-v*  builds the Pi image.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "What to build"
+        type: choice
+        default: iso
+        options: [iso, pi, pi-qemu, both]
+      with_firefox:
+        description: "Add Firefox ESR (not recommended for 256 MB RAM)"
+        default: "0"
+  push:
+    tags: ['v*', 'pi-v*']
+
+jobs:
+  iso:
+    if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.target == 'iso' || inputs.target == 'both')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: tx-os
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debootstrap squashfs-tools xorriso mtools grub-pc-bin grub-efi-amd64-bin build-essential pkg-config libx11-dev libcairo2-dev libxcursor-dev
+          sudo apt-get install -y devuan-keyring || echo "devuan-keyring missing, signature check will be skipped"
+      - name: Compile check (desktop and apps)
+        run: make -C txdesk && make -C txdesk clean
+      - name: Build ISO
+        run: sudo WITH_FIREFOX="${{ github.event.inputs.with_firefox || '0' }}" bash ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TX-OS-iso
+          path: tx-os/out/*.iso
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: tx-os/out/*.iso
+
+  pi:
+    # Native arm64 runner (free for PUBLIC repositories only)
+    if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.target == 'pi' || inputs.target == 'both')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/pi-v')) }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: tx-os-pi
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show the runner architecture
+        run: uname -m
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debootstrap parted dosfstools e2fsprogs xz-utils rsync build-essential pkg-config libx11-dev libcairo2-dev libxcursor-dev
+          sudo apt-get install -y devuan-keyring || echo "devuan-keyring missing, signature check will be skipped"
+      - name: Compile check (Pi variant of the desktop)
+        run: make -C txdesk PI=1 && make -C txdesk clean
+      - name: Build the Raspberry Pi image
+        run: sudo WITH_FIREFOX="${{ github.event.inputs.with_firefox || '0' }}" bash ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TX-OS-raspberry-pi
+          path: tx-os-pi/out/*.img.xz
+          compression-level: 0
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/pi-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: tx-os-pi/out/*.img.xz
+
+  pi-qemu:
+    # Slow fallback for PRIVATE repositories: x86 runner that emulates arm64
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'pi-qemu' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        working-directory: tx-os-pi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debootstrap qemu-user-static binfmt-support parted dosfstools e2fsprogs xz-utils rsync
+          sudo apt-get install -y devuan-keyring || echo "devuan-keyring missing, signature check will be skipped"
+      - name: Build the Raspberry Pi image
+        run: sudo WITH_FIREFOX="${{ github.event.inputs.with_firefox || '0' }}" bash ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TX-OS-raspberry-pi
+          path: tx-os-pi/out/*.img.xz
+          compression-level: 0
