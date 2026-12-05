@@ -1,0 +1,9 @@
+#!/bin/sh
+# Prints the time zone for this machine's public IP address (needs internet). Exit 1 if unknown.
+for u in 'https://ipapi.co/timezone' 'http://ip-api.com/line/?fields=timezone'; do
+    r=$(wget -qO- -T 5 -t 1 "$u" 2>/dev/null | head -n 1 | tr -d '\r ')
+    case "$r" in
+        */*|UTC) [ -f "/usr/share/zoneinfo/$r" ] && { echo "$r"; exit 0; } ;;
+    esac
+done
+exit 1

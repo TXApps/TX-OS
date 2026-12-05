@@ -1,0 +1,17 @@
+#!/bin/bash
+# txos-region [--root DIR] LAYOUT VARIANT TIMEZONE      (VARIANT "-" means none)
+# Writes the keyboard layout and time zone. With --root it targets an installed system.
+set -euo pipefail
+die() { echo "txos-region: $*" >&2; exit 1; }
+ROOT=""
+if [ "${1:-}" = "--root" ]; then ROOT="${2:-}"; shift 2; fi
+LAYOUT="${1:-us}"; VARIANT="${2:--}"; TZNAME="${3:-UTC}"
+[[ "$LAYOUT" =~ ^[a-z0-9_]+$ ]] || die "bad keyboard layout"
+[[ "$VARIANT" =~ ^([a-z0-9_]+|-)$ ]] || die "bad keyboard variant"
+[[ "$TZNAME" =~ ^[A-Za-z0-9_+/-]+$ ]] && [[ "$TZNAME" != *..* ]] || die "bad time zone"
+[ -f "/usr/share/zoneinfo/$TZNAME" ] || die "unknown time zone: $TZNAME"
+[ "$VARIANT" = "-" ] && VARIANT=""
+mkdir -p "$ROOT/etc/default"
+printf 'XKBMODEL="pc105"\nXKBLAYOUT="%s"\nXKBVARIANT="%s"\nXKBOPTIONS=""\nBACKSPACE="guess"\n' "$LAYOUT" "$VARIANT" > "$ROOT/etc/default/keyboard"
+ln -sf "/usr/share/zoneinfo/$TZNAME" "$ROOT/etc/localtime"
+echo "$TZNAME" > "$ROOT/etc/timezone"

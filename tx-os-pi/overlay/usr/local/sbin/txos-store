@@ -1,0 +1,47 @@
+#!/bin/bash
+# txos-store install|remove|pause|resume|cancel PACKAGE   (run through sudo by TX Store)
+# State for the GUI is written to $TXOS_STORE_DIR (default /run/txos-store):
+#   PACKAGE.state  line1: running|paused|done|failed|cancelled  line2: install|remove  line3: start time
+#   PACKAGE.prog   apt "Status-Fd" progress lines
+set -u
+OP="${1:-}"; PKG="${2:-}"
+[[ "$PKG" =~ ^[a-z0-9][a-z0-9+.-]*$ ]] || { echo "txos-store: bad package name" >&2; exit 2; }
+D="${TXOS_STORE_DIR:-/run/txos-store}"
+mkdir -p "$D"; chmod 755 "$D"
+ST="$D/$PKG.state"; PR="$D/$PKG.prog"; PF="$D/$PKG.pid"
+
+setstate() { printf '%s\n%s\n%s\n' "$1" "${2:-$OP}" "${3:-$(date +%s)}" > "$ST.tmp"; chmod 644 "$ST.tmp"; mv "$ST.tmp" "$ST"; }
+setline1() { [ -f "$ST" ] && { sed -i "1s/.*/$1/" "$ST"; }; }
+gpid() { [ -f "$PF" ] && cat "$PF"; }
+
+case "$OP" in
+  pause)  p=$(gpid) && kill -STOP -- "-$p" 2>/dev/null && setline1 paused ;;
+  resume) p=$(gpid) && kill -CONT -- "-$p" 2>/dev/null && setline1 running ;;
+  cancel) p=$(gpid) || exit 0
+          setline1 cancelled
+          kill -CONT -- "-$p" 2>/dev/null; kill -TERM -- "-$p" 2>/dev/null ;;
+  install|remove)
+    p=$(gpid || true)
+    if [ -n "$p" ] && kill -0 "$p" 2>/dev/null; then echo "txos-store: $PKG is already being processed"; exit 1; fi
+    : > "$PR"; chmod 644 "$PR"
+    setstate running "$OP"
+    trap '' HUP
+    inner='
+      if [ "$0" = install ] && [ -z "$(ls /var/lib/apt/lists/*Packages* 2>/dev/null)" ]; then
+        echo "== Updating package lists =="; apt-get update || exit 1
+      fi
+      A="-y -o APT::Status-Fd=3 -o Dpkg::Options::=--force-confold"
+      if [ "$0" = install ]; then exec apt-get $A --no-install-recommends install "$1"
+      else exec apt-get $A remove --autoremove "$1"; fi'
+    setsid bash -c "$inner" "$OP" "$PKG" 3>>"$PR" &
+    pid=$!
+    echo "$pid" > "$PF"
+    wait "$pid"; rc=$?
+    rm -f "$PF"
+    cur=$(sed -n 1p "$ST" 2>/dev/null)
+    if [ "$cur" != cancelled ]; then
+        if [ $rc -eq 0 ]; then setstate done "$OP"; else setstate failed "$OP"; fi
+    fi
+    exit $rc ;;
+  *) echo "usage: txos-store install|remove|pause|resume|cancel PACKAGE" >&2; exit 2 ;;
+esac
