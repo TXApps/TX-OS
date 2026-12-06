@@ -1,7 +1,7 @@
 # TX OS
 A lightweight Devuan (sysvinit) based desktop OS that aims to run in 256 MB of RAM. English only.
 
-(Screenshot.png)
+(main/Screenshot.png)
 
 The desktop, **txdesk**, is written from scratch in C (Xlib + Cairo): window manager, desktop icons, panel and start menu in one small program.
 Apps: LXTerminal, Geany, NetworkManager (nmtui), BlueZ. More (Dillo, Firefox ESR, LibreOffice, ...) can be downloaded from the setup app.
